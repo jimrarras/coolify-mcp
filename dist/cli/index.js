@@ -1021,7 +1021,7 @@ var init_servers = __esm({
         return this.client.request(`/servers/${encodeURIComponent(uuid2)}`);
       }
       validate(uuid2) {
-        return this.client.request(`/servers/${encodeURIComponent(uuid2)}/validate`);
+        return this.client.request(`/servers/${encodeURIComponent(uuid2)}/validate`, { method: "POST" });
       }
       resources(uuid2) {
         return this.client.request(`/servers/${encodeURIComponent(uuid2)}/resources`);
@@ -22301,8 +22301,7 @@ var init_host_ops = __esm({
         const prefix = this._dockerPrefix(target);
         return this.ssh.streamExec(`${prefix} ${dockerArgs}`, onLine, signal);
       }
-      async rawExec(target, command) {
-        void target;
+      async rawExec(_target, command) {
         return this.ssh.exec(command);
       }
       async psqlReadOnly(sql) {
@@ -22347,8 +22346,7 @@ var init_host_ops = __esm({
 });
 
 // src/core/registry.ts
-function makeInstanceHostOps(config2, api, resolver) {
-  void api;
+function makeInstanceHostOps(config2, _api, resolver) {
   let instance;
   let sshRef;
   return async () => {
