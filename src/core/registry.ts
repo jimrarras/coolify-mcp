@@ -77,10 +77,9 @@ export class InstanceRegistry {
 /** Lazy async HostOps builder for one instance. Resolves the control host via the API on first use. */
 export function makeInstanceHostOps(
   config: InstanceConfig,
-  api: CoolifyApiClient,
+  _api: CoolifyApiClient,
   resolver: ServerResolver,
 ): () => Promise<HostOps> {
-  void api;
   let instance: HostOps | undefined;
   let sshRef: SshClient | undefined;
   return async (): Promise<HostOps> => {

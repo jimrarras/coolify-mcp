@@ -283,10 +283,9 @@ export class HostOps {
     return this.ssh.streamExec(`${prefix} ${dockerArgs}`, onLine, signal);
   }
 
-  async rawExec(target: ServerTarget, command: string): Promise<SshExecResult> {
+  async rawExec(_target: ServerTarget, command: string): Promise<SshExecResult> {
     // target is available for future routing (e.g. proxy through remote host);
     // for now all SSH traffic goes through the single SshClient (the coolify host).
-    void target;
     return this.ssh.exec(command);
   }
 
