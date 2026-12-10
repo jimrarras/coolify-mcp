@@ -25,7 +25,8 @@
       "files": ["**/tests/**", "**/test/**", "**/e2e/**", "**/*.test.*", "**/*.spec.*"],
       "rules": {
         "vitest/valid-expect": "off",
-        "vitest/no-conditional-expect": "off"
+        "vitest/no-conditional-expect": "off",
+        "typescript/unbound-method": "off"
       }
     }
   ],

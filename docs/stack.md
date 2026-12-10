@@ -48,6 +48,8 @@ The second group exists in every repo with the repo's own value (CI calls it):
 - **Oxlint** (`.oxlintrc.json`): correctness rules are errors, suspicious rules are warnings, a short list of noisy
   rules is off. Plugins: typescript, unicorn, oxc, import, vitest, react. Type-aware rules come from
   `oxlint-tsgolint`, which applies the TypeScript 7 tsconfig rules (no `baseUrl`; `paths` entries start with `./`).
+  In test files (the test override's globs) `typescript/unbound-method` is off: `expect(obj.method)` hands the
+  method to `expect`, which never calls it, and Oxlint has no jest-aware variant. It stays an error in app code.
 - **Oxfmt** (`.oxfmtrc.json`): 100 columns, single quotes, semicolons. Skipped: Markdown, JSON, YAML, HTML, SQL,
   `docs/`, build output and editor folders.
 

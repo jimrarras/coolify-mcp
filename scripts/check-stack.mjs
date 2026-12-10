@@ -1,8 +1,10 @@
 // Fleet toolchain drift check. Identical in every repo; the source is the fleet-stack repo
 // (D:\Documents\Tools\fleet-stack). It fails when this repo has drifted from its profile of the standard:
 //   - a shared file whose bytes differ from scripts/stack-shared.json
-//   - a pnpm-workspace.yaml safety-policy key with another value
+//   - a pnpm-workspace.yaml safety-policy key with another value (where the repo installs with pnpm)
 //   - packageManager, engines.node or a standard script that differs, or a required script that is missing
+//     (packageManager and engines.node only where the profile sets them: an Expo app keeps its own manager,
+//     a Bun repo runs on Bun)
 //   - a toolchain package at another range, in the root package.json or in any workspace package
 // Never fix drift by editing here: change fleet-stack and sync (docs/stack.md, "Changing the standard").
 import { createHash } from 'node:crypto';
@@ -24,23 +26,32 @@ for (const [file, hash] of Object.entries(manifest.files)) {
   else if (sha256(read(file)) !== hash) problems.push(`${file} differs from the fleet copy`);
 }
 
-// 2. pnpm-workspace.yaml: the safety policy keys (the rest of the file belongs to the repo).
+// 2. pnpm-workspace.yaml: the safety policy keys (the rest of the file belongs to the repo), in a repo that
+// installs with pnpm: a pnpm lockfile or workspace file, or packageManager pnpm.
 const ws = existsSync(join(ROOT, 'pnpm-workspace.yaml')) ? read('pnpm-workspace.yaml') : '';
+const usesPnpm =
+  !!ws ||
+  existsSync(join(ROOT, 'pnpm-lock.yaml')) ||
+  String(JSON.parse(read('package.json')).packageManager ?? '').startsWith('pnpm@');
 const topLevel = Object.fromEntries(
   [...ws.matchAll(/^([A-Za-z][\w-]*):[ \t]*(\S[^#\r\n]*?)[ \t]*(?:#.*)?$/gm)].map((m) => [
     m[1],
     m[2].replace(/^['"]|['"]$/g, ''),
   ]),
 );
-for (const [key, value] of Object.entries(manifest.workspacePolicy ?? {})) {
+for (const [key, value] of Object.entries(usesPnpm ? (manifest.workspacePolicy ?? {}) : {})) {
   if (topLevel[key] !== String(value))
     problems.push(`pnpm-workspace.yaml ${key} is ${topLevel[key] ?? 'absent'}, expected ${value}`);
 }
 
-// 3. Workspace packages (root first), from pnpm-workspace.yaml `packages:`.
+// 3. Workspace packages (root first), from pnpm-workspace.yaml `packages:` and package.json `workspaces`
+//    (npm and Bun: an array, or { packages: [...] }).
 const globs = [];
 const block = ws.match(/^packages:[ \t]*\r?\n((?:[ \t]+-.*\r?\n?)*)/m);
 if (block) for (const m of block[1].matchAll(/-\s*['"]?([^'"\r\n]+?)['"]?\s*$/gm)) globs.push(m[1]);
+const manifestWs = JSON.parse(read('package.json')).workspaces;
+for (const g of Array.isArray(manifestWs) ? manifestWs : (manifestWs?.packages ?? []))
+  if (!globs.includes(g)) globs.push(g);
 const packageDirs = ['.'];
 for (const g of globs) {
   if (g.startsWith('!')) continue;
@@ -52,7 +63,7 @@ for (const g of globs) {
         packageDirs.push(`${base}/${d.name}`);
   } else if (!g.includes('*')) {
     if (existsSync(join(ROOT, g, 'package.json'))) packageDirs.push(g);
-  } else problems.push(`pnpm-workspace.yaml packages glob ${g} is not supported by check-stack`);
+  } else problems.push(`workspace glob ${g} is not supported by check-stack`);
 }
 const packages = packageDirs.map((dir) => ({
   dir,
@@ -61,9 +72,9 @@ const packages = packageDirs.map((dir) => ({
 const root = packages[0].pkg;
 
 // 4. Root package.json fields and scripts.
-if (root.packageManager !== want.packageManager)
+if (want.packageManager && root.packageManager !== want.packageManager)
   problems.push(`packageManager is ${root.packageManager}, expected ${want.packageManager}`);
-if (root.engines?.node !== want.engines.node)
+if (want.engines?.node && root.engines?.node !== want.engines.node)
   problems.push(`engines.node is ${root.engines?.node}, expected ${want.engines.node}`);
 for (const [name, value] of Object.entries(want.scripts)) {
   if (root.scripts?.[name] !== value) problems.push(`script "${name}" should be: ${value}`);

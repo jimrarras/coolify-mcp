@@ -17,6 +17,7 @@ updates:
       - dependency-name: actions/checkout
       - dependency-name: actions/setup-node
       - dependency-name: pnpm/action-setup
+      - dependency-name: oven-sh/setup-bun
     groups:
       actions:
         patterns:
