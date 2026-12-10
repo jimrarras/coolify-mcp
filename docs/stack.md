@@ -7,7 +7,7 @@ React/Vite apps, single package or monorepo). This file is the reference and is 
 
 ## Runtime and package manager
 
-- **Node 26** (Active LTS "Lithium" since 2026-10-28). Pinned in `engines.node` (`>=26.13.0`, the first LTS release: raise it with every Node security release) and `.node-version`; Docker images use
+- **Node 26** (Active LTS "Lithium" since 2026-10-28). Pinned in `engines.node` (`>=` the `.node-version` release: sync derives it, so a Node security release is one edit to fleet-stack's `base/.node-version`) and `.node-version` (the same exact version, raised together: GitHub's setup-node resolves a bare `26` from actions/node-versions, which can lag a release by days, and then the install fails `engineStrict`; an exact version it does not list is downloaded from nodejs.org instead); Docker images use
   `node:26` (same variant as before) and install pnpm with `npm install -g pnpm@<version>` (Node 26 no longer
   bundles corepack). `engineStrict` is on, so installing on an older Node fails fast.
 - **pnpm 12**, pinned in `packageManager` (the exact version). Never commit `package-lock.json` or `yarn.lock`.
@@ -67,7 +67,10 @@ required, `optionalToolchain` is checked where declared); bumps happen once in `
 - Jobs that need services (integration tests against a database, image builds, deploys) live in their own
   workflow files, which the repo owns; they follow the same rules (SHA-pinned actions at the latest major,
   `on:` limited to pull requests and pushes to the default branch, concurrency, `timeout-minutes` on every job).
-- Dependabot only updates `github-actions` (monthly, one grouped PR). npm version updates are off; security updates
+- Dependabot only updates `github-actions` (monthly, one grouped PR), and not the actions the fleet pins
+  (`actions/checkout`, `actions/setup-node`, `pnpm/action-setup`): fleet-stack's own Dependabot updates those in its
+  `.github/workflows/ci.yml`, and the sync stamps the pins into the shared `ci.yml` and every other workflow of the repo.
+  The sync also keeps `npm install -g pnpm@12.x` in the repo's Dockerfiles at the `packageManager` version. npm version updates are off; security updates
   stay on as a repository setting.
 
 ## Shared files and drift
@@ -85,7 +88,8 @@ Shared files here: `.editorconfig`, `.gitattributes`, `.node-version`, `.github/
 
 1. Make the change in `fleet-stack` (`base/` for every profile, `profiles/node/` for this one; versions and
    standard scripts are in `profiles/node/profile.json`), and commit it there.
-2. `node sync.mjs node <repo> [<repo> ...]` from `fleet-stack`. In each repo: `pnpm install`, `pnpm run check`,
+2. `node sync.mjs node <repo> [<repo> ...] --install` from `fleet-stack` (`node sync.mjs --status` lists the repos
+   that are behind). In each repo: `pnpm install`, `pnpm run check`,
    the tests, one commit.
 
 Never edit a shared file inside a repo. If a repo truly needs something different, the standard changes for everyone.

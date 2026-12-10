@@ -1,15 +1,16 @@
 {
   "profile": "node",
+  "source": "fedf6b7",
   "files": {
     ".editorconfig": "6d6796f174b736bcd7a68999e30d2f19a3719ad92355dcc0cfdfce8a66864553",
     ".gitattributes": "1ee77df5f45fb7f2922a8668f483fa2c1fe5bbc2d3ab1971034ebab9f83afd8b",
-    ".github/dependabot.yml": "361f407ea26518c176fe2aee0baa2fc503e2e6f30cfd3ce12bb92e3fdaf87471",
-    ".node-version": "20d2add851bf39edcc6b5e830930f962db7e19dffa2cab8610eed551eda6c302",
+    ".github/dependabot.yml": "24789b09d04bc622e01a22878ad73284d9f5875f96acbf89ade9ee0ce5ec495f",
+    ".node-version": "e52ed122af81aa0bbacf4d49e7df79e65ad51dccdc623dbab3ae7ff46b59464e",
     "scripts/check-stack.mjs": "049e98da3cf08ef3cd56577ea1c58bbda35ae5023abf62877a7b2351f67610bb",
-    ".github/workflows/ci.yml": "9b5a07a743ef6ad4c2dfba9a41c2f66ed08f9d6590d80478cf357b114cd3c1d1",
+    ".github/workflows/ci.yml": "c597c3f69ec9504f96c37d0b8f51aa2de83e4f9495e0e0838a18cb20e4ae136d",
     ".oxfmtrc.json": "3f72cbdbf2997bc4aba73bdfd4af61a57c99a81f43cdda9d2ee4e352da91a053",
     ".oxlintrc.json": "e57090aa1d93c34023125b6082b3e20d397f4615033665fd870c5ae2559e48b3",
-    "docs/stack.md": "b863791572c6d7d3f9aff9fe14406dd6eac1a17400508dab8daa38157ad0d801"
+    "docs/stack.md": "c26c01cdc5d7064ce942d30ea536387b2d34d72ec96f1d3ed04b0fda6c1b23e0"
   },
   "workspacePolicy": {
     "minimumReleaseAge": 1440,
@@ -19,10 +20,7 @@
     "engineStrict": true
   },
   "packageJson": {
-    "packageManager": "pnpm@12.14.0",
-    "engines": {
-      "node": ">=26.13.0"
-    },
+    "packageManager": "pnpm@12.28.0",
     "scripts": {
       "lint": "oxlint --type-aware",
       "format": "oxfmt",
@@ -39,27 +37,30 @@
       "ci:e2e"
     ],
     "toolchain": {
-      "@types/node": "^26.6.5",
-      "oxfmt": "^0.74.0",
-      "oxlint": "^1.89.0",
-      "oxlint-tsgolint": "^7.0.2004",
+      "@types/node": "^26.6.11",
+      "oxfmt": "^0.81.0",
+      "oxlint": "^1.96.0",
+      "oxlint-tsgolint": "^7.0.2009",
       "typescript": "^6.0.3",
-      "vitest": "^5.0.5"
+      "vitest": "^5.1.2"
     },
     "optionalToolchain": {
-      "@playwright/test": "^1.64.1",
-      "@tailwindcss/vite": "^4.3.3",
-      "@types/react": "^19.3.0",
+      "@playwright/test": "^1.65.2",
+      "@tailwindcss/vite": "^4.3.5",
+      "@types/react": "^19.3.3",
       "@types/react-dom": "^19.3.0",
-      "@vitejs/plugin-react": "^6.1.2",
-      "@vitest/coverage-v8": "^5.0.5",
+      "@vitejs/plugin-react": "^6.3.1",
+      "@vitest/coverage-v8": "^5.1.2",
       "react": "^19.3.1",
       "react-dom": "^19.3.1",
-      "tailwindcss": "^4.3.3",
+      "tailwindcss": "^4.3.5",
       "tsx": "^4.23.15",
-      "turbo": "^2.11.10",
-      "vite": "^8.3.4",
+      "turbo": "^2.11.14",
+      "vite": "^8.4.1",
       "zod": "^4.6.7"
+    },
+    "engines": {
+      "node": ">=26.15.0"
     }
   }
 }

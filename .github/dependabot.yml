@@ -1,6 +1,9 @@
 # npm/pnpm version updates are intentionally NOT handled here (they burn Actions minutes on private repos):
 # dependencies are bumped in one locally verified commit per repo (the `bump-deps` sweep, monthly).
 # Dependabot *security* updates stay on (repository setting, no config needed).
+# The actions the fleet pins are ignored here: fleet-stack's own Dependabot updates them, and
+# `node sync.mjs` stamps the pins into the shared ci.yml and this repo's other workflows. Editing the
+# shared ci.yml here would fail check:stack. Other actions a repo uses are still updated here.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,6 +13,10 @@ updates:
     open-pull-requests-limit: 1
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: actions/checkout
+      - dependency-name: actions/setup-node
+      - dependency-name: pnpm/action-setup
     groups:
       actions:
         patterns:
