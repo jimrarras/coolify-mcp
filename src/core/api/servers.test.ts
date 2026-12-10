@@ -45,15 +45,16 @@ describe('ServersApi.get', () => {
 });
 
 describe('ServersApi.validate', () => {
-  it('calls GET /servers/{uuid}/validate', async () => {
+  it('calls POST /servers/{uuid}/validate', async () => {
     const client = makeClient(200, { message: 'ok' });
     const api = new ServersApi(client);
     await api.validate('srv1');
-    const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [
       string,
       RequestInit,
     ];
     expect(url).toContain('/api/v1/servers/srv1/validate');
+    expect(init.method).toBe('POST');
   });
 });
 

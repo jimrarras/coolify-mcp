@@ -10,7 +10,8 @@ export class ServersApi {
     return this.client.request(`/servers/${encodeURIComponent(uuid)}`);
   }
   validate(uuid: string): Promise<unknown> {
-    return this.client.request(`/servers/${encodeURIComponent(uuid)}/validate`);
+    // Coolify answers GET here with 405 ("This endpoint has changed to a POST request").
+    return this.client.request(`/servers/${encodeURIComponent(uuid)}/validate`, { method: 'POST' });
   }
   resources(uuid: string): Promise<Record<string, unknown>[]> {
     return this.client.request(`/servers/${encodeURIComponent(uuid)}/resources`);
