@@ -2,7 +2,6 @@ allowBuilds:
   esbuild: true
   ssh2: false
 
-
 overrides:
   cpu-features: npm:@favware/skip-dependency@latest
 

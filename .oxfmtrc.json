@@ -18,6 +18,9 @@
     "**/*.yml",
     "**/*.yaml",
     "**/*.html",
+    "**/*.handlebars",
+    "**/*.hbs",
+    "**/*.inc",
     "**/*.sql",
     "pnpm-lock.yaml"
   ]
