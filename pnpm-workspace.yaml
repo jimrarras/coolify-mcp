@@ -7,6 +7,10 @@ overrides:
 
 # Supply-chain and safety policy (the same in every project of the fleet)
 minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - 'typescript'
+  - '@typescript/typescript-*'
+  - '@typescript/typescript6'
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 strictDepBuilds: true

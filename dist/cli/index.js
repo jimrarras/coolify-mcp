@@ -22276,14 +22276,11 @@ var init_host_ops = __esm({
     PSQL_EXEC_TIMEOUT_MS = 6e4;
     HostOps = class {
       ssh;
-      // resolver is stored for future use (e.g. re-resolving by server in rawExec)
-      resolver;
       // H2R1: read-only DB role for psqlReadOnly (fail-closed when absent)
       dbReadonlyUser;
       dbReadonlyPassword;
-      constructor(ssh, resolver, dbReadonlyUser, dbReadonlyPassword) {
+      constructor(ssh, _resolver, dbReadonlyUser, dbReadonlyPassword) {
         this.ssh = ssh;
-        this.resolver = resolver;
         this.dbReadonlyUser = dbReadonlyUser;
         this.dbReadonlyPassword = dbReadonlyPassword;
       }

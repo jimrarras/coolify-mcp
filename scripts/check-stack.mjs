@@ -5,7 +5,9 @@
 //   - packageManager, engines.node or a standard script that differs, or a required script that is missing
 //     (packageManager and engines.node only where the profile sets them: an Expo app keeps its own manager,
 //     a Bun repo runs on Bun)
-//   - a toolchain package at another range, in the root package.json or in any workspace package
+//   - a toolchain package at another range, in the root package.json or in any workspace package, or a
+//     package the standard retired
+//   - a tsconfig.json list entry the profile needs that is missing (astro: the .astro content mapper)
 // Never fix drift by editing here: change fleet-stack and sync (docs/stack.md, "Changing the standard").
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -43,6 +45,18 @@ for (const [key, value] of Object.entries(usesPnpm ? (manifest.workspacePolicy ?
   if (topLevel[key] !== String(value))
     problems.push(`pnpm-workspace.yaml ${key} is ${topLevel[key] ?? 'absent'}, expected ${value}`);
 }
+// list keys: the fleet's entries must be there; the repo may add its own
+for (const [key, fleet] of Object.entries(usesPnpm ? (manifest.workspacePolicyLists ?? {}) : {})) {
+  const flow = ws.match(new RegExp(`^${key}:[ \\t]*\\[([^\\]]*)\\]`, 'm'));
+  const block = ws.match(new RegExp(`^${key}:[ \\t]*\\r?\\n((?:[ \\t]+-.*\\r?\\n?)*)`, 'm'));
+  const items = (
+    flow ? flow[1].split(',') : (block?.[1] ?? '').split('\n').map((l) => l.replace(/^[ \t]*-/, ''))
+  )
+    .map((x) => x.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
+  const missing = fleet.filter((x) => !items.includes(x));
+  if (missing.length) problems.push(`pnpm-workspace.yaml ${key} lacks ${missing.join(', ')}`);
+}
 
 // 3. Workspace packages (root first), from pnpm-workspace.yaml `packages:` and package.json `workspaces`
 //    (npm and Bun: an array, or { packages: [...] }).
@@ -74,8 +88,11 @@ const root = packages[0].pkg;
 // 4. Root package.json fields and scripts.
 if (want.packageManager && root.packageManager !== want.packageManager)
   problems.push(`packageManager is ${root.packageManager}, expected ${want.packageManager}`);
-if (want.engines?.node && root.engines?.node !== want.engines.node)
-  problems.push(`engines.node is ${root.engines?.node}, expected ${want.engines.node}`);
+// A repo may hold engines.node back while a machine it installs on runs the previous Node: a root
+// "stackExceptions": { "node": { "range", "reason", "expires" } } (checked with the others, section 5).
+const nodeEngine = root.stackExceptions?.node?.range ?? want.engines?.node;
+if (want.engines?.node && root.engines?.node !== nodeEngine)
+  problems.push(`engines.node is ${root.engines?.node}, expected ${nodeEngine}`);
 for (const [name, value] of Object.entries(want.scripts)) {
   if (root.scripts?.[name] !== value) problems.push(`script "${name}" should be: ${value}`);
 }
@@ -86,7 +103,8 @@ for (const name of want.siteScripts) {
 // 5. Toolchain versions in every package that declares them. `toolchain` packages are required,
 // `optionalToolchain` ones are checked only where a package uses them. A package may hold one back while
 // a dependency of its own cannot follow yet: package.json "stackExceptions": { "<package>": { "range",
-// "reason", "expires" } }. Only toolchain versions can be excepted, and an expired entry fails.
+// "reason", "expires" } }. Only toolchain versions can be excepted (and, in the root package of a profile
+// that sets engines.node, "node": that field), and an expired entry fails.
 const today = new Date().toISOString().slice(0, 10);
 const ranges = { ...want.optionalToolchain, ...want.toolchain };
 const declared = new Set();
@@ -95,7 +113,8 @@ for (const { dir, pkg } of packages) {
   const where = dir === '.' ? '' : ` (${dir})`;
   const exceptions = pkg.stackExceptions ?? {};
   for (const [name, ex] of Object.entries(exceptions)) {
-    if (!(name in ranges))
+    const nodeException = name === 'node' && dir === '.' && Boolean(want.engines?.node);
+    if (!(name in ranges) && !nodeException)
       problems.push(`stackExceptions.${name}${where}: not a toolchain package`);
     else if (!ex?.range || !ex?.reason || !/^\d{4}-\d{2}-\d{2}$/.test(ex?.expires ?? ''))
       problems.push(`stackExceptions.${name}${where} needs range, reason and expires (YYYY-MM-DD)`);
@@ -117,6 +136,61 @@ for (const { dir, pkg } of packages) {
 for (const name of Object.keys(want.toolchain)) {
   if (!declared.has(name))
     problems.push(`${name} is not declared, expected ${want.toolchain[name]}`);
+}
+// packages the standard dropped (astro: @astrojs/check, which TypeScript 7 cannot run)
+for (const { dir, pkg } of packages) {
+  for (const name of want.retiredToolchain ?? []) {
+    if (name in { ...pkg.dependencies, ...pkg.devDependencies })
+      problems.push(
+        `${name}${dir === '.' ? '' : ` (${dir})`} is retired from the standard: remove it`,
+      );
+  }
+}
+
+// 6. tsconfig.json list entries the profile needs (astro: the content mapper; without it tsc skips
+//    every .astro file and the typecheck passes without checking them). The rest of the file is the repo's.
+if (manifest.tsconfig) {
+  let tsconfig = {};
+  if (!existsSync(join(ROOT, 'tsconfig.json'))) problems.push('tsconfig.json is missing');
+  else {
+    // JSON with comments and trailing commas
+    const text = read('tsconfig.json');
+    let out = '';
+    for (let i = 0, str = false; i < text.length; i++) {
+      const c = text[i];
+      if (str) {
+        out += c;
+        if (c === '\\') out += text[++i];
+        else if (c === '"') str = false;
+      } else if (c === '"') {
+        str = true;
+        out += c;
+      } else if (c === '/' && text[i + 1] === '/') {
+        while (i < text.length && text[i] !== '\n') i++;
+      } else if (c === '/' && text[i + 1] === '*') {
+        const close = text.indexOf('*/', i + 2);
+        i = close === -1 ? text.length : close + 1;
+      } else out += c;
+    }
+    try {
+      tsconfig = JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'));
+    } catch (e) {
+      problems.push(`tsconfig.json does not parse: ${e.message}`);
+    }
+  }
+  for (const [key, items] of Object.entries(manifest.tsconfig)) {
+    for (const item of items) {
+      const list = tsconfig[key];
+      const found =
+        Array.isArray(list) &&
+        list.some(
+          (x) =>
+            x?.package === item.package &&
+            (item.extensions ?? []).every((e) => x.extensions?.includes(e)),
+        );
+      if (!found) problems.push(`tsconfig.json "${key}" lacks ${JSON.stringify(item)}`);
+    }
+  }
 }
 
 if (problems.length) {

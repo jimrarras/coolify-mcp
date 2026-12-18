@@ -243,20 +243,18 @@ function applyValueEntropyPass(text: string): string {
 
 export class HostOps {
   private readonly ssh: SshClient;
-  // resolver is stored for future use (e.g. re-resolving by server in rawExec)
-  private readonly resolver: ServerResolver;
   // H2R1: read-only DB role for psqlReadOnly (fail-closed when absent)
   private readonly dbReadonlyUser: string | undefined;
   private readonly dbReadonlyPassword: string | undefined;
 
   constructor(
     ssh: SshClient,
-    resolver: ServerResolver,
+    // Callers pass the resolver; nothing re-resolves by server here yet (oxlint: unused private member).
+    _resolver: ServerResolver,
     dbReadonlyUser?: string,
     dbReadonlyPassword?: string,
   ) {
     this.ssh = ssh;
-    this.resolver = resolver;
     this.dbReadonlyUser = dbReadonlyUser;
     this.dbReadonlyPassword = dbReadonlyPassword;
   }

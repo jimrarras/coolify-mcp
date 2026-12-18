@@ -13,7 +13,7 @@ React/Vite apps, single package or monorepo). This file is the reference and is 
 - **pnpm 12**, pinned in `packageManager` (the exact version). Never commit `package-lock.json` or `yarn.lock`.
   pnpm is strict: a package imports only what it declares.
 - Build scripts of dependencies run only when approved: `allowBuilds` in `pnpm-workspace.yaml`.
-- `pnpm-workspace.yaml` also holds the safety policy: `minimumReleaseAge` (a release must be a day old),
+- `pnpm-workspace.yaml` also holds the safety policy: `minimumReleaseAge` (a release must be a day old; `minimumReleaseAgeExclude` exempts TypeScript itself: `typescript`, its native binaries `@typescript/typescript-*` and `@typescript/typescript6`),
   `trustPolicy: no-downgrade`, `blockExoticSubdeps`, `strictDepBuilds`, `engineStrict`. Unknown keys fail
   the install on pnpm 12. Workspace `packages:` and `overrides:` live there too (npm's `overrides` field is
   ignored by pnpm).
@@ -55,7 +55,7 @@ The second group exists in every repo with the repo's own value (CI calls it):
 
 ## Versions to keep aligned
 
-TypeScript 6.x (not 7), `@types/node` 26, Vitest 5, and wherever a repo uses them: Vite 8, React 19, Playwright
+TypeScript 7 (the native `tsc`; `require('typescript')` gives only the version, so a tool that needs the 6.x compiler API, such as ts-node or an AST test, uses `@typescript/typescript6` beside it; tsup reads it through `require('typescript')`, which a peer redirect cannot change, so a repo hands tsup the 6.x package in `.pnpmfile.cjs` (pricing-core does), or builds with tsdown, which runs on 7), `@types/node` 26, Vitest 5, and wherever a repo uses them: Vite 8, React 19, Playwright
 1.64, zod 4, Tailwind 4, tsx 4, turbo 2. The ranges are pinned in `scripts/stack-shared.json` (`toolchain` is
 required, `optionalToolchain` is checked where declared); bumps happen once in `fleet-stack` and are synced (the
 `bump-deps` sweep, monthly), not through per-package pull requests.
@@ -109,3 +109,8 @@ standard yet, declared in the `package.json` that holds it, with a reason and an
 
 `check:stack` and the sync honour it until the date passes; then the check fails and the exception is re-examined.
 Shared files cannot be excepted. Keep exceptions rare.
+
+The same entry, named `node`, holds `engines.node` back in the root `package.json` (the range is the whole
+field, e.g. `">=26.15.0"`) while a machine the repo installs on still runs the previous Node: `engineStrict`
+would refuse the install there.
+
